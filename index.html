@@ -973,7 +973,7 @@ function renderTabs(){
     t.className='tab'+(m===currentMonth?' active':'');
     const remainColor = remain < 0 ? '#E24B4A' : (m===currentMonth ? '#fff' : '#1D9E75');
     t.innerHTML=monthLabel(m)+' <span style="font-size:11px;opacity:.85;color:'+remainColor+'">'+fmtMoney(remain)+'</span>';
-    t.onclick=()=>{currentMonth=m;renderMain()};
+    t.onclick=()=>{currentMonth=m;renderTabs();renderMain()};
     c.appendChild(t);
   });
 }
