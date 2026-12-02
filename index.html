@@ -904,6 +904,7 @@ function monthLabel(m){const[y,mo]=m.split('-');return y+'年'+parseInt(mo)+'月
 function getAllMonths(){
   const keys=new Set(Object.values(records).map(r=>monthKey(r.date)));
   keys.add(currentMonth);
+  keys.add(new Date().toISOString().slice(0,7)); // 始终保留真实当前月（12月）
   return Array.from(keys).sort();
 }
 function getMonthRecords(month){
