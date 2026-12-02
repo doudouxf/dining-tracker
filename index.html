@@ -972,7 +972,13 @@ function renderTabs(){
     t.className='tab'+(m===currentMonth?' active':'');
     const remainColor = remain < 0 ? '#E24B4A' : (m===currentMonth ? '#fff' : '#1D9E75');
     t.innerHTML=monthLabel(m)+' <span style="font-size:11px;opacity:.85;color:'+remainColor+'">'+fmtMoney(remain)+'</span>';
-    t.onclick=()=>{currentMonth=m;renderMain()};
+    t.onclick=()=>{
+      currentMonth=m;
+      try{ localStorage.setItem('dining_month',m); }catch(e){}
+      renderTabs();   // 重绘标签，更新高亮颜色
+      renderMain();   // 更新明细/统计
+      renderSummaryTable();
+    };
     c.appendChild(t);
   });
 }
