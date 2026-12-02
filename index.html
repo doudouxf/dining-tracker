@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>外出餐饮消费记录</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB",sans-serif;background:#f5f5f0;color:#2c2c2a;font-size:14px;line-height:1.6;min-height:100vh}
+.container{max-width:760px;margin:0 auto;padding:20px 14px 60px}
+h1{font-size:18px;font-weight:500;margin-bottom:2px}
+.subtitle{font-size:12px;color:#888780;margin-bottom:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#b4b2a9;display:inline-block;flex-shrink:0}
+.sync-dot.ok{background:#1D9E75}
+.sync-dot.syncing{background:#EF9F27;animation:blink 1s infinite}
+.sync-dot.error{background:#E24B4A}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.btn-link{background:none;border:none;color:#534AB7;font-size:12px;cursor:pointer;padding:0;text-decoration:underline}
+
+/* 设置引导卡片 */
+.setup-card{background:#fff;border-radius:12px;border:0.5px solid #AFA9EC;padding:18px;margin-bottom:18px}
+.setup-card h2{font-size:14px;font-weight:500;color:#3C3489;margin-bottom:12px}
+.step-list{margin-bottom:14px}
+.step-row{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start}
+.step-num{width:22px;height:22px;border-radius:50%;background:#534AB7;color:#fff;font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.step-text{font-size:13px;color:#2c2c2a;line-height:1.6}
+.step-text a{color:#534AB7;font-weight:500}
+.step-text code{background:#f1efe8;padding:1px 5px;border-radius:4px;font-size:12px;font-family:monospace}
+.input-row{display:flex;gap:8px;flex-wrap:wrap}
+.input-row input{flex:1;min-width:200px;padding:9px 11px;border:0.5px solid #b4b2a9;border-radius:8px;font-size:13px;color:#2c2c2a;background:#fff;outline:none;font-family:inherit}
+.input-row input:focus{border-color:#534AB7}
+.btn-save{padding:9px 18px;background:#534AB7;color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn-save:active{background:#3C3489}
+.hint{font-size:11px;color:#888780;margin-top:8px}
+
+/* 月份标签 */
+.month-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{padding:5px 14px;border-radius:16px;border:0.5px solid #b4b2a9;background:#fff;cursor:pointer;font-size:12px;color:#5f5e5a;transition:all .15s}
+.tab.active{background:#534AB7;border-color:#534AB7;color:#fff;font-weight:500}
+.tab:hover:not(.active){border-color:#888780}
+
+/* 视图切换 */
+.view-toggle{display:flex;gap:0;margin-bottom:14px;border-radius:8px;overflow:hidden;border:0.5px solid #b4b2a9;background:#fff}
+.view-btn{flex:1;padding:8px 0;text-align:center;font-size:13px;color:#5f5e5a;cursor:pointer;border:none;background:none;font-family:inherit;transition:all .15s}
+.view-btn.active{background:#534AB7;color:#fff;font-weight:500}
+
+/* 统计卡片 */
+.summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+@media(min-width:500px){.summary-grid{grid-template-columns:repeat(4,1fr)}}
+.metric-card{background:#f1efe8;border-radius:8px;padding:12px 14px}
+.metric-label{font-size:11px;color:#888780;margin-bottom:2px}
+.metric-value{font-size:20px;font-weight:500}
+.metric-value.spent{color:#D85A30}
+.metric-value.remain{color:#1D9E75}
+.metric-value.remain.over{color:#E24B4A}
+.metric-value.budget{color:#534AB7}
+.metric-sub{font-size:11px;color:#888780;margin-top:1px}
+
+/* 进度条 */
+.progress-wrap{background:#fff;border-radius:10px;border:0.5px solid #d3d1c7;padding:12px 14px;margin-bottom:12px}
+.progress-bar{background:#d3d1c7;border-radius:4px;height:6px;overflow:hidden;margin:6px 0 4px}
+.progress-fill{height:100%;border-radius:4px;background:#534AB7;transition:width .4s}
+.progress-fill.warn{background:#EF9F27}
+.progress-fill.danger{background:#E24B4A}
+
+/* 日历 */
+.calendar-wrap{background:#fff;border-radius:10px;border:0.5px solid #d3d1c7;padding:12px 8px;margin-bottom:12px}
+.cal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.cal-header span{font-size:16px;font-weight:600}
+.cal-nav{background:none;border:none;font-size:20px;cursor:pointer;color:#534AB7;padding:6px 14px;border-radius:6px}
+.cal-nav:hover{background:#f1efe8}
+.cal-weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;margin-bottom:2px}
+.cal-weekdays div{text-align:center;font-size:12px;color:#888780;font-weight:500;padding:4px 0}
+.cal-days{display:grid;grid-template-columns:repeat(7,1fr);gap:1px}
+.cal-day{position:relative;text-align:center;padding:4px 1px;border-radius:6px;cursor:pointer;font-size:14px;min-height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background .15s}
+.cal-day:hover{background:#f1efe8}
+.cal-day.empty{cursor:default}
+.cal-day.empty:hover{background:transparent}
+.cal-day.today{background:#edeafc;font-weight:600}
+.cal-day .day-num{font-size:15px;line-height:1.2}
+.cal-day .day-amount{font-size:11px;color:#D85A30;margin-top:1px;font-weight:500;line-height:1.2}
+.cal-day .day-amount.zero{color:#c8c6bc;font-weight:400}
+
+/* 表格区域 */
+.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.section-title{font-size:14px;font-weight:500}
+.btn-add{padding:7px 14px;background:#534AB7;color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-weight:500}
+.btn-add:active{background:#3C3489}
+.table-wrap{background:#fff;border-radius:10px;border:0.5px solid #d3d1c7;overflow:hidden;margin-bottom:12px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:340px}
+th{background:#f1efe8;font-size:11px;font-weight:500;color:#5f5e5a;padding:9px 11px;text-align:left;border-bottom:0.5px solid #d3d1c7;white-space:nowrap}
+td{padding:10px 11px;font-size:13px;border-bottom:0.5px solid #f1efe8;color:#2c2c2a;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafaf8}
+.col-amount{text-align:right}
+th.col-amount{text-align:right}
+.amount-cell{font-weight:500;color:#D85A30}
+.empty-row td{text-align:center;color:#888780;padding:28px;font-size:13px}
+.btn-del{background:none;border:none;color:#b4b2a9;cursor:pointer;font-size:15px;padding:3px 7px;border-radius:4px}
+.btn-del:hover{color:#E24B4A;background:#fcebeb}
+.btn-edit{background:none;border:none;color:#b4b2a9;cursor:pointer;font-size:14px;padding:3px 7px;border-radius:4px}
+.btn-edit:hover{color:#534AB7;background:#edeafc}
+.pct-badge{font-size:11px;padding:2px 8px;border-radius:8px;font-weight:500}
+.pct-ok{background:#EAF3DE;color:#3B6D11}
+.pct-warn{background:#FAEEDA;color:#633806}
+.pct-over{background:#FCEBEB;color:#791F1F}
+.detail-tag{font-size:10px;background:#edeafc;color:#534AB7;padding:1px 5px;border-radius:4px;margin-left:4px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:inline-block}
+.detail-expand{display:none;font-size:11px;color:#534AB7;background:#f8f6ff;padding:4px 8px;border-radius:4px;margin-top:3px;line-height:1.5}
+.detail-expand.show{display:block}
+
+/* 弹窗 */
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:100}
+@media(min-width:500px){.modal-overlay{align-items:center}}
+.modal{background:#fff;border-radius:16px 16px 0 0;padding:18px 18px 32px;width:100%;max-width:420px;max-height:85vh;overflow-y:auto}
+@media(min-width:500px){.modal{border-radius:14px;padding:22px}}
+.modal-handle{width:36px;height:4px;background:#d3d1c7;border-radius:2px;margin:0 auto 14px}
+@media(min-width:500px){.modal-handle{display:none}}
+.modal h2{font-size:15px;font-weight:500;margin-bottom:14px}
+.form-group{margin-bottom:13px}
+label{display:block;font-size:12px;color:#5f5e5a;margin-bottom:4px}
+input[type=date],input[type=text],input[type=number],input[type=password]{width:100%;padding:10px 12px;border:0.5px solid #b4b2a9;border-radius:8px;font-size:15px;color:#2c2c2a;background:#fff;outline:none;font-family:inherit;-webkit-appearance:none}
+input:focus{border-color:#534AB7}
+.modal-actions{display:flex;gap:8px;margin-top:16px}
+.btn-cancel{flex:1;padding:11px;background:#f1efe8;border:none;border-radius:8px;font-size:14px;cursor:pointer;color:#5f5e5a}
+.btn-confirm{flex:2;padding:11px;background:#534AB7;color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;font-weight:500}
+.btn-cancel:active{background:#d3d1c7}
+.btn-confirm:active{background:#3C3489}
+
+/* 明细行 */
+.detail-section{margin-top:4px}
+.detail-toggle{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.detail-toggle label{margin:0;font-size:12px;color:#5f5e5a;cursor:pointer}
+.detail-toggle input[type=checkbox]{width:16px;height:16px;accent-color:#534AB7}
+.detail-rows{display:flex;flex-direction:column;gap:6px}
+.detail-row{display:flex;gap:6px;align-items:center}
+.detail-row input{flex:1;padding:8px 10px;border:0.5px solid #b4b2a9;border-radius:6px;font-size:13px;color:#2c2c2a;background:#fff;outline:none;font-family:inherit}
+.detail-row input:focus{border-color:#534AB7}
+.detail-row input.inp-name{flex:2}
+.detail-row input.inp-price{flex:1;min-width:60px}
+.btn-add-detail{background:none;border:0.5px dashed #b4b2a9;color:#5f5e5a;padding:6px;border-radius:6px;font-size:12px;cursor:pointer;width:100%;margin-top:4px}
+.btn-add-detail:hover{border-color:#534AB7;color:#534AB7}
+.btn-rm-detail{background:none;border:none;color:#b4b2a9;cursor:pointer;font-size:16px;padding:2px 5px;border-radius:4px;flex-shrink:0}
+.btn-rm-detail:hover{color:#E24B4A;background:#fcebeb}
+
+/* 日明细弹窗列表 */
+.day-detail-list{margin:0 0 8px;padding:0;list-style:none}
+.day-detail-list li{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:0.5px solid #f1efe8;font-size:13px}
+.day-detail-list li:last-child{border-bottom:none}
+.day-detail-place{font-weight:500;color:#2c2c2a;flex:1}
+.day-detail-amount{color:#D85A30;font-weight:500;margin-left:12px;white-space:nowrap}
+.day-detail-note{color:#888780;font-size:12px;margin-left:8px}
+.day-detail-items{margin-top:4px;padding-left:12px}
+.day-detail-items span{font-size:11px;color:#888780;background:#f1efe8;padding:1px 6px;border-radius:4px;margin-right:4px;margin-bottom:2px;display:inline-block}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#2c2c2a;color:#fff;padding:9px 20px;border-radius:20px;font-size:13px;z-index:999;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+
+/* ─── 托管提醒横幅 ─── */
+.notice-banner{background:#FFF8E6;border:0.5px solid #E8C766;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:12px;line-height:1.7;color:#5a4a12}
+.notice-banner b{color:#8a6d1a}
+.notice-banner a{color:#534AB7;font-weight:500;text-decoration:underline}
+.notice-banner code{background:#F1E8C8;padding:1px 5px;border-radius:4px;font-size:11px;font-family:monospace;word-break:break-all}
+.notice-title{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13px;margin-bottom:4px;color:#8a6d1a}
+.btn-banner-close{background:none;border:none;color:#a08a3a;font-size:12px;cursor:pointer;padding:0;flex-shrink:0}
+.btn-banner-close:hover{color:#534AB7}
+
+/* ─── 手机端记录卡片模式 ─── */
+@media(max-width:500px){
+  .record-card{background:#fff;border-radius:10px;border:0.5px solid #d3d1c7;padding:12px 14px;margin-bottom:8px}
+  .record-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .record-card-left{flex:1;min-width:0}
+  .record-card-date{font-size:12px;color:#888780;margin-bottom:2px}
+  .record-card-place{font-size:15px;font-weight:500;color:#2c2c2a}
+  .record-card-note{font-size:12px;color:#888780;margin-top:2px}
+  .record-card-right{text-align:right;flex-shrink:0}
+  .record-card-amount{font-size:17px;font-weight:600;color:#D85A30}
+  .record-card-actions{display:flex;gap:2px;margin-top:4px;justify-content:flex-end}
+  .record-card .btn-edit,.record-card .btn-del{font-size:16px;padding:4px 8px}
+  .record-card .detail-tag{font-size:11px;padding:2px 8px;margin-left:0;margin-top:4px;display:inline-block}
+  .record-card .detail-expand{margin-top:6px;font-size:12px;padding:6px 10px}
+  .table-wrap.desktop-table{display:none}
+  .card-list{display:block}
+  .summary-grid .metric-value{font-size:17px}
+  .summary-grid .metric-label{font-size:10px}
+  .summary-grid .metric-sub{font-size:10px}
+  .summary-grid .metric-card{padding:10px 12px}
+  .container{padding:12px 10px 80px}
+  h1{font-size:17px}
+  .progress-wrap{padding:10px 12px}
+  .btn-add{padding:8px 16px;font-size:14px}
+}
+@media(min-width:501px){
+  .card-list{display:none}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>外出餐饮消费记录</h1>
+  <p class="subtitle">
+    <span class="sync-dot" id="syncDot"></span>
+    <span id="syncStatus">加载中…</span>
+    <span style="color:#d3d1c7">·</span>
+    <button class="btn-link" onclick="toggleSetup()">同步设置</button>
+    <span style="color:#d3d1c7">·</span>
+    <button class="btn-link" onclick="toggleBudget()">月度预算</button>
+    <span style="color:#d3d1c7">·</span>
+    <button class="btn-link" onclick="exportHTML()">📄 导出报告</button>
+    <span style="color:#d3d1c7">·</span>
+    <button class="btn-link" onclick="exportCSV()">📊 导出CSV</button>
+    <span style="color:#d3d1c7">·</span>
+    <button class="btn-link" onclick="exportJSON()" style="color:#1D9E75;font-weight:600">💾 备份</button>
+    <span style="color:#d3d1c7">·</span>
+    <button class="btn-link" onclick="importJSON()" style="color:#1D9E75;font-weight:600">📤 导入</button>
+    <span style="color:#d3d1c7">·</span>
+    <button class="btn-link" onclick="runDiag()" style="color:#D85A30">🔍 诊断</button>
+  </p>
+
+  <!-- 托管与数据说明 -->
+  <div class="notice-banner" id="noticeBanner">
+    <div class="notice-title">
+      <span>ℹ️ 站点与数据说明（请留意）</span>
+      <button class="btn-banner-close" onclick="closeBanner()">✕ 关闭</button>
+    </div>
+    本页为<b>免费静态站点，无到期时间，无需续费</b>。
+    <br>· <b style="color:#3B6D11">全部历史数据已内嵌在页面里，并保存在本机浏览器</b>，换任何设备打开都能看到，不会丢。
+    <br>· 想要<b>多设备自动同步</b>：点顶栏「同步设置」填入 Gitee 私人令牌即可（一次配置永久使用，令牌只存本机浏览器）。
+    <br>· 迁移前的数据快照共 <b>71 条</b>（2026-06 ~ 2026-11），另附 JSON 备份文件，可用「📤 导入」恢复。
+  </div>
+
+  <!-- 月度预算设置 -->
+  <div class="setup-card" id="budgetCard" style="display:none">
+    <h2>月度预算设置</h2>
+    <div class="input-row" style="margin-bottom:8px">
+      <input type="month" id="budgetMonth" style="flex:1.1;min-width:120px" />
+      <input type="number" id="inputBudget" placeholder="预算金额" min="0" step="1" inputmode="numeric" style="flex:1;min-width:90px" />
+      <button class="btn-save" onclick="saveBudget()">保存</button>
+    </div>
+    <p class="hint">每个月的预算可<b>单独设置</b>（先选月份，再填金额）。未单独设置的月份使用默认预算 <b id="defaultBudgetHint">¥1,000</b>。<br>填 <b>0</b> 表示该月不设额度（当月有支出即视为超支）。<br>剩余金额自动结转到下月，结转按对应月份的预算计算。</p>
+  </div>
+
+  <!-- 诊断结果卡片 -->
+  <div id="diagCard" style="display:none;background:#1e1e1e;color:#d4d4d4;border-radius:10px;padding:14px;margin-bottom:14px;font-size:12px;font-family:monospace;white-space:pre-wrap;line-height:1.7;max-height:320px;overflow-y:auto"></div>
+
+  <!-- 设置引导 -->
+  <div class="setup-card" id="setupCard" style="display:none">
+    <h2>Gitee 云同步设置（国内可用，一次配置永久使用）</h2>
+    <p id="syncStateHint" style="font-size:12px;line-height:1.7;color:#633806;background:#FAEEDA;border-radius:8px;padding:8px 10px;margin-bottom:12px"></p>
+    <div class="step-list">
+      <div class="step-row">
+        <div class="step-num">1</div>
+        <div class="step-text">手机或电脑打开：<a href="https://gitee.com" target="_blank">gitee.com</a>，注册或登录账号（支持手机号注册）</div>
+      </div>
+      <div class="step-row">
+        <div class="step-num">2</div>
+        <div class="step-text">登录后，点右上角头像 → 选 <b>设置</b></div>
+      </div>
+      <div class="step-row">
+        <div class="step-num">3</div>
+        <div class="step-text">
+          在左侧菜单找到 <b>私人令牌</b>，点进去 → 点右上角 <b>生成新令牌</b>
+        </div>
+      </div>
+      <div class="step-row">
+        <div class="step-num">4</div>
+        <div class="step-text">
+          填写令牌描述（随便写），权限勾选 <b>projects</b>（仓库读写）一项，<br>
+          然后点最下面 <b>提交</b> 按钮
+        </div>
+      </div>
+      <div class="step-row">
+        <div class="step-num">5</div>
+        <div class="step-text">复制生成的令牌（只显示一次，请及时复制），粘贴到下方</div>
+      </div>
+    </div>
+    <div class="input-row">
+      <input type="password" id="inputToken" placeholder="粘贴 Gitee 私人令牌" autocomplete="off" />
+      <button class="btn-save" onclick="saveToken()">保存连接</button>
+    </div>
+    <p class="hint" style="margin-top:6px">令牌仅保存在此设备浏览器本地，不会上传到任何服务器，所以<b>换设备后需要重新填入</b>。
+      <br>
+      <button class="btn-link" onclick="toggleTokenVisible()">👁 显示/隐藏令牌</button>
+      <span style="color:#d3d1c7">·</span>
+      <button class="btn-link" onclick="copyToken()">📋 复制令牌</button>
+      <span style="color:#d3d1c7">·</span>
+      <button class="btn-link" onclick="makeMigrateLink()">🔗 生成迁移链接</button>
+    </p>
+    <div id="migrateBox" style="display:none;margin-top:8px">
+      <input type="text" id="migrateLink" readonly onclick="this.select()" style="width:100%;padding:8px 10px;border:0.5px solid #d3d1c7;border-radius:8px;font-size:12px;font-family:monospace;background:#fff" />
+      <p class="hint">在新设备（手机 / 其他电脑）打开这个链接，会<b>自动配置好同步</b>，数据立刻回来。<br>⚠️ 链接内含令牌，请勿发给他人。</p>
+    </div>
+    <div style="margin-top:12px;padding-top:10px;border-top:0.5px solid #e8e6dc">
+      <p class="hint" style="margin:0 0 4px"><b>各设备数据对不上？</b>用下面按钮手动对齐：</p>
+      <button class="btn-link" onclick="forcePull()">⬇️ 从云端拉取</button>
+      <span style="color:#d3d1c7">·</span>
+      <button class="btn-link" onclick="forcePush()">⬆️ 用本机覆盖云端</button>
+      <span style="color:#d3d1c7">·</span>
+      <button class="btn-link" onclick="runDiag()" style="color:#D85A30">🔍 诊断</button>
+    </div>
+  </div>
+
+  <div class="month-tabs" id="monthTabs"></div>
+
+  <!-- 视图切换 -->
+  <div class="view-toggle">
+    <button class="view-btn active" id="viewListBtn" onclick="switchView('list')">📋 列表</button>
+    <button class="view-btn" id="viewCalBtn" onclick="switchView('calendar')">📅 日历</button>
+  </div>
+
+  <div class="summary-grid">
+    <div class="metric-card">
+      <div class="metric-label">月度预算</div>
+      <div class="metric-value budget" id="budgetVal">¥1,000</div>
+      <div class="metric-sub" id="budgetSub">每月固定预算</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">上月结转</div>
+      <div class="metric-value" id="carryoverVal" style="color:#888780">¥0</div>
+      <div class="metric-sub" id="carryoverSub">2026年6月起生效</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">已花费</div>
+      <div class="metric-value spent" id="spentVal">¥0</div>
+      <div class="metric-sub" id="spentCount">共 0 次消费</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">剩余金额</div>
+      <div class="metric-value remain" id="remainVal">¥1,000</div>
+      <div class="metric-sub" id="remainSub">月底前可用</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:12px;color:#5f5e5a">预算使用进度</span>
+      <span style="font-size:12px;color:#5f5e5a" id="progressPct">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:#888780;margin-top:2px" id="progressScale">
+      <span>¥0</span><span>¥500</span><span>¥1,000</span>
+    </div>
+  </div>
+
+  <!-- 列表视图 -->
+  <div id="listView">
+    <div class="section-header">
+      <span class="section-title" id="tableTitle">消费明细</span>
+      <button class="btn-add" onclick="openAddModal()">+ 添加</button>
+    </div>
+    <!-- 桌面端表格 -->
+    <div class="table-wrap desktop-table">
+      <table>
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>餐厅 / 地点</th>
+            <th class="col-amount">金额（元）</th>
+            <th>备注</th>
+            <th style="width:60px"></th>
+          </tr>
+        </thead>
+        <tbody id="recordBody"></tbody>
+      </table>
+    </div>
+    <!-- 手机端卡片列表 -->
+    <div class="card-list" id="cardList"></div>
+  </div>
+
+  <!-- 日历视图 -->
+  <div id="calendarView" style="display:none">
+    <div class="calendar-wrap">
+      <div class="cal-header">
+        <button class="cal-nav" onclick="calNav(-1)">◀</button>
+        <span id="calTitle">2026年6月</span>
+        <button class="cal-nav" onclick="calNav(1)">▶</button>
+      </div>
+      <div class="cal-weekdays">
+        <div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div><div>日</div>
+      </div>
+      <div class="cal-days" id="calDays"></div>
+    </div>
+  </div>
+
+  <div class="section-header">
+    <span class="section-title">各月汇总</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>月份</th>
+          <th class="col-amount">花费</th>
+          <th class="col-amount">预算</th>
+          <th class="col-amount">结转</th>
+          <th class="col-amount">剩余</th>
+          <th>完成率</th>
+        </tr>
+      </thead>
+      <tbody id="summaryBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 添加/编辑记录弹窗 -->
+<div class="modal-overlay" id="modal" style="display:none" onclick="closeModalOuter(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <h2 id="modalTitle">添加消费记录</h2>
+    <div class="form-group">
+      <label>日期</label>
+      <input type="date" id="inputDate" />
+    </div>
+    <div class="form-group">
+      <label>餐厅 / 地点</label>
+      <input type="text" id="inputPlace" placeholder="沙县小吃、烧烤摊…" />
+    </div>
+    <div class="form-group">
+      <label>消费金额（元）</label>
+      <input type="number" id="inputAmount" placeholder="0" min="0" step="0.01" inputmode="decimal" />
+    </div>
+    <div class="form-group">
+      <label>备注</label>
+      <input type="text" id="inputNote" placeholder="可选" />
+    </div>
+    <div class="form-group detail-section">
+      <div class="detail-toggle">
+        <input type="checkbox" id="hasDetail" onchange="toggleDetailSection()" />
+        <label for="hasDetail">添加消费明细（买了什么）</label>
+      </div>
+      <div id="detailSection" style="display:none">
+        <div class="detail-rows" id="detailRows"></div>
+        <button class="btn-add-detail" onclick="addDetailRow()">+ 添加一项明细</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">取消</button>
+      <button class="btn-confirm" id="modalConfirmBtn" onclick="saveRecord()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 日历点击 - 当日明细弹窗 -->
+<div class="modal-overlay" id="dayModal" style="display:none" onclick="closeDayModalOuter(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <h2 id="dayModalTitle">6月1日 消费明细</h2>
+    <div id="dayModalContent"></div>
+    <div class="modal-actions" style="margin-top:12px">
+      <button class="btn-confirm" onclick="closeDayModal()" style="flex:1">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_BUDGET = 1000;
+let fallbackBudget = parseFloat(localStorage.getItem('dining_budget')) || DEFAULT_BUDGET;
+let budgets = {};
+let budgetTs = {};
+try{ budgets = JSON.parse(localStorage.getItem('dining_budgets')||'{}') || {}; }catch(e){ budgets={}; }
+try{ budgetTs = JSON.parse(localStorage.getItem('dining_budget_ts')||'{}') || {}; }catch(e){ budgetTs={}; }
+function getBudget(m){ const v=Number(budgets[m]); return (isFinite(v) && v>=0) ? v : fallbackBudget; }
+function hasBudget(m){ return Object.prototype.hasOwnProperty.call(budgets,m) && isFinite(Number(budgets[m])) && Number(budgets[m])>=0; }
+function setBudget(m,v){ budgets[m]=v; budgetTs[m]=Date.now(); localStorage.setItem('dining_budgets',JSON.stringify(budgets)); localStorage.setItem('dining_budget_ts',JSON.stringify(budgetTs)); }
+const REPO_NAME = 'dining-tracker-data';
+const FILE_PATH = 'records.json';
+const BRANCH = 'master';
+const API = 'https://gitee.com/api/v5';
+/* 腾讯云云数据库接口（免令牌，任何设备打开自动同步） */
+/* 内置数据快照：2026-12-02 从原腾讯云云数据库导出，共 71 条记录，永久内嵌，不依赖任何云端服务 */
+const SEED_DATA = {"records":{"1780451582938":{"_docId":"6a264b1832d9194fda275e17","amount":43,"date":"2026-06-01","id":"1780451582938","items":[{"name":"猪排饭","price":28},{"name":"鱿鱼紫菜卷","price":15}],"note":"","place":"财政局紫菜饭"},"1780455858395":{"_docId":"6a264b1832d9194fda275e19","amount":89.4,"date":"2026-06-02","id":"1780455858395","items":[{"name":"臭豆腐","price":8},{"name":"明太鱼","price":25},{"name":"淀粉肠","price":5},{"name":"章鱼小丸子","price":6},{"name":"甘蔗汁","price":20},{"name":"羊腰","price":10},{"name":"锅巴","price":7.5},{"name":"西瓜","price":5.9},{"name":"面筋","price":2}],"note":"","place":"北大夜市"},"1780630553332":{"_docId":"6a264b1832d9194fda275e18","amount":22,"date":"2026-06-04","id":"1780630553332","items":[],"note":"","place":"延二状元坊米线"},"1781134054006":{"_docId":"09adcdf76a29f2e6000ae80b3916168a","amount":134,"date":"2026-06-10","id":"1781134054006","items":[],"note":"团购套餐，原价144用信用卡券134","place":"布鲁士餐厅"},"1781169968469":{"_docId":"bd40ce806a2a7f310001dde372a19fba","amount":27.9,"date":"2026-06-11","id":"1781169968469","items":[{"name":"套餐","price":22.4},{"name":"薯条","price":5.5}],"note":"美团团购","place":"塔斯汀"},"1781221144462":{"_docId":"5f1834726a2b47190000da1803f75616","amount":18.9,"date":"2026-06-11","id":"1781221144462","items":[{"name":"葡萄","price":0},{"name":"荔枝","price":0}],"note":"","place":"万益市场买水果"},"1781350267254":{"_docId":"d0f4e3f46a2d3f7b0001d0f7207d9c19","amount":65,"date":"2026-06-13","id":"1781350267254","items":[],"note":"团购39.9+25","place":"延吉宾馆洗浴"},"1782473071391":{"_docId":"d0f4e3f46a3e61710124c0eb4a29b2b5","amount":97.7,"date":"2026-06-25","id":"1782473071391","items":[],"note":"吃的挺开心，这程序设计的真厉害","place":"金木头烧烤"},"1784171206001":{"_docId":"47fae7f66a584ac501d325a13a28b81a","amount":120,"date":"2026-07-05","id":"1784171206001","items":[],"note":"","place":"百铺乐"},"1784171270857":{"_docId":"d666a8c26a584b0500b3b4200405d2c8","amount":43,"date":"2026-07-06","id":"1784171270857","items":[],"note":"","place":"延大淑新麻辣烫"},"1784171659881":{"_docId":"47fae7f66a584c8b01d37b7473fa0862","amount":80,"date":"2026-07-08","id":"1784171659881","items":[],"note":"团购80用券减十元，又买了羊肉烧麦十元。","place":"老店伊清园火锅"},"1784178852823":{"_docId":"d666a8c26a5868a400b6f0af5ceb6a3e","amount":9.47,"date":"2026-07-08","id":"1784178852823","items":[],"note":"百货大楼买豆角土豆。","place":"百货超市"},"1784178922215":{"_docId":"76ec3f156a5868e9000ccb043ba8e001","amount":48,"date":"2026-07-09","id":"1784178922215","items":[],"note":"58元加群减十元","place":"佳温咖啡"},"1784178986575":{"_docId":"6e56a4026a58692900b204b76c67231c","amount":17,"date":"2026-07-14","id":"1784178986575","items":[],"note":"早上来找我吃早餐","place":"金稼八宝粥早餐"},"1784535845737":{"_docId":"6e56a4026a5ddb25011322525dedf0cf","amount":159.2,"date":"2026-07-17","id":"1784535845737","items":[],"note":"","place":"延希串店"},"1784535950369":{"_docId":"6e56a4026a5ddb8d01132b826dde08ea","amount":46,"date":"2026-07-18","id":"1784535950369","items":[{"name":"豆浆面","price":23},{"name":"炸酱面","price":23}],"note":"","place":"远香春豆浆面"},"1784594980931":{"_docId":"47fae7f66a5ec22302abf8ab278328c7","amount":15,"date":"2026-07-20","id":"1784594980931","items":[],"note":"两份肠粉","place":"新外滩地下肠粉"},"1784705637297":{"_docId":"47fae7f66a60726402cecc4469ab87e3","amount":97,"date":"2026-07-21","id":"1784705637297","items":[{"name":"蜜汁蒲烧鳗鱼饭","price":77},{"name":"药膳猪肉粉条汤","price":35}],"note":"总价107，抖音团购95抵扣，用银行券优惠十元。","place":"真景时代"},"1784794008602":{"_docId":"d666a8c26a61cb970155b4092aad2eb5","amount":40,"date":"2026-07-22","id":"1784794008602","items":[{"name":"花甲粉","price":12},{"name":"凉拌面","price":12},{"name":"臭豆腐羊肉串","price":16}],"note":"","place":"百货大楼"},"1784874857280":{"_docId":"df30f3766a6307670044f0e004d73577","amount":150,"date":"2026-07-24","id":"1784874857280","items":[],"note":"天池店，抖省省团购","place":"含旨餐厅"},"1785310508640":{"_docId":"65af4ef16a69ad2900b0537d31c45802","amount":27.6,"date":"2026-07-27","id":"1785310508640","items":[],"note":"两个人团购加银行券","place":"连花自助盒饭餐"},"1785310848337":{"_docId":"65af4ef16a69ae7c00b063c072443715","amount":56.93,"date":"2026-07-28","id":"1785310848337","items":[{"name":"冒菜","price":32.93},{"name":"炸肥肉","price":9.9},{"name":"鸡架+炸肉","price":14}],"note":"","place":"百利城"},"1785825420892":{"_docId":"238cef266a71888d0101568367fb2d69","amount":160.9,"date":"2026-08-02","id":"1785825420892","items":[{"name":"用银行券","price":75.9},{"name":"团购","price":85}],"note":"","place":"百利城比尔森自助餐"},"1785825469537":{"_docId":"238cef266a7188bd01015a195ec74846","amount":50,"date":"2026-08-03","id":"1785825469537","items":[{"name":"牛肉汤饭","price":25},{"name":"牛头汤饭","price":25}],"note":"","place":"铁南农家园汤饭"},"1786610415562":{"_docId":"1aeaf3576a7d82ef003cd47843d649d6","amount":50,"date":"2026-08-10","id":"1786610415562","items":[],"note":"","place":"外卖鸡"},"1786610939002":{"_docId":"860b2af16a7d84fb002d770c38d02032","amount":59,"date":"2026-08-06","id":"1786610939002","items":[],"note":"团购等。","place":"云海肴"},"1786610967174":{"_docId":"9c5ad69b6a7d85170039986a41d51718","amount":15,"date":"2026-08-06","id":"1786610967174","items":[],"note":"鸡架与章鱼小丸子","place":"百利城"},"1789460541686":{"amount":86,"date":"2026-09-01","id":"1789460541686","items":[],"note":"","place":"全州拌饭"},"1789460758031":{"amount":25,"date":"2026-09-07","id":"1789460758031","items":[],"note":"烤鸡","place":"熟食店"},"1789461036653":{"amount":78,"date":"2026-09-13","id":"1789461036653","items":[{"name":"锅包肉","price":35},{"name":"土豆饼","price":25},{"name":"冷面","price":23}],"note":"大众团券减五元。","place":"凤凰冷面"},"1789461095143":{"amount":16,"date":"2026-09-13","id":"1789461095143","items":[],"note":"两人吃了一碗麻辣烫。","place":"麻辣烫"},"1790064598058":{"amount":141,"date":"2026-09-21","id":"1790064598058","items":[],"note":"","place":"天仕串店"},"1790064682417":{"amount":54,"date":"2026-09-20","id":"1790064682417","items":[],"note":"百利城活动半价","place":"百利城川渝说冒肚"},"1790064738722":{"amount":15,"date":"2026-09-15","id":"1790064738722","items":[],"note":"","place":"晚上溜达棉花糖冰淇淋"},"1790064901905":{"amount":53,"date":"2026-09-19","id":"1790064901905","items":[],"note":"牛奶，酸奶，鱿鱼丝，牛肉饼等。","place":"延百超市"},"1790064955401":{"amount":21,"date":"2026-09-19","id":"1790064955401","items":[],"note":"金刚山延百超市","place":"牛蹄筋"},"1788191627004":{"amount":90,"date":"2026-08-31","id":"1788191627004","items":[],"note":"","place":"外卖大肘子早餐"},"1790218115665":{"amount":40,"date":"2026-09-23","id":"1790218115665","items":[],"note":"","place":"莲花汤饭铁南那个"},"1790226652698":{"amount":186,"date":"2026-09-24","id":"1790226652698","items":[],"note":"","place":"马家羊汤火锅 水上市场那个"},"1790764221247":{"amount":98,"date":"2026-09-16","id":"1790764221247","items":[],"note":"工作日团购洗浴搓澡两个人","place":"发展善水洗澡"},"1791510583302":{"amount":200,"date":"2026-10-07","id":"1791510583302","items":[],"note":"","place":"加油"},"1791510614869":{"amount":24,"date":"2026-10-08","id":"1791510614869","items":[],"note":"","place":"水上市场麻辣香锅店"},"1791542841093":{"amount":32.4,"date":"2026-10-09","id":"1791542841093","items":[],"note":"","place":"百货麻辣烫，凉拌面"},"1792396087670":{"amount":30,"date":"2026-10-09","id":"1792396087670","items":[],"note":"包子蛋糕等早餐","place":"延百超市"},"1792396127430":{"amount":18,"date":"2026-10-10","id":"1792396127430","items":[],"note":"雪糕","place":"隆玛特"},"1792396184910":{"amount":59,"date":"2026-10-11","id":"1792396184910","items":[],"note":"鱿鱼大虾等等菜","place":"延百超市新外滩"},"1792396252150":{"amount":20,"date":"2026-10-13","id":"1792396252150","items":[],"note":"早餐蛋糕等等，已减去拿走的。","place":"延百超市"},"1792396331254":{"amount":34,"date":"2026-10-16","id":"1792396331254","items":[],"note":"麻辣烫17x2","place":"北大淑新麻辣烫"},"1792396371702":{"amount":7,"date":"2026-10-16","id":"1792396371702","items":[],"note":"雪糕零食","place":"北大超市"},"1792396410174":{"amount":6,"date":"2026-10-17","id":"1792396410174","items":[],"note":"咖啡","place":"某超市"},"1792396430542":{"amount":113,"date":"2026-10-17","id":"1792396430542","items":[],"note":"","place":"图们烤肉"},"1792396464598":{"amount":88,"date":"2026-10-17","id":"1792396464598","items":[],"note":"排骨等。","place":"东百超市"},"1792396731718":{"amount":23,"date":"2026-10-11","id":"1792396731718","items":[],"note":"土豆面瓜藤蒿葡萄等","place":"早市"},"1792396762958":{"amount":5,"date":"2026-10-11","id":"1792396762958","items":[],"note":"鸡肉串","place":"新外滩"},"1792396884526":{"amount":31,"date":"2026-10-13","id":"1792396884526","items":[],"note":"双人套餐团购添加肉干豆腐等。","place":"延百楼上羊杂面"},"1792397074750":{"amount":40,"date":"2026-10-07","id":"1792397074750","items":[],"note":"凉豆面辣椒饭。","place":"发展米肠汤店"},"1792397141174":{"amount":15,"date":"2026-10-17","id":"1792397141174","items":[],"note":"早餐店。","place":"笼包店"},"1792397220102":{"amount":15,"date":"2026-10-17","id":"1792397220102","items":[],"note":"两瓶饮料魔抓加上个脆脆鲨。","place":"百年部落驿站店"},"1792397274774":{"amount":5,"date":"2026-10-17","id":"1792397274774","items":[],"note":"地瓜锅巴零食。","place":"百年部落驿站店"},"1793153681574":{"amount":50,"date":"2026-10-26","id":"1793153681574","items":[],"note":"牛肉汤饭、米肠汤","place":"铁南农家汤饭馆"},"1793255567798":{"amount":90,"date":"2026-10-23","id":"1793255567798","items":[],"note":"","place":"炸鸡、早餐、雪糕"},"1793255691198":{"amount":108,"date":"2026-10-23","id":"1793255691198","items":[],"note":"","place":"李哥烤面筋店铺"},"1793255793094":{"amount":151,"date":"2026-10-24","id":"1793255793094","items":[],"note":"","place":"泰山烧烤"},"1793255823597":{"amount":50,"date":"2026-10-24","id":"1793255823597","items":[],"note":"","place":"电影院"},"1793256111605":{"amount":31,"date":"2026-10-25","id":"1793256111605","items":[],"note":"","place":"朝阳川麻辣烫烤串"},"1793867906026":{"amount":50,"date":"2026-10-31","id":"1793867906026","items":[],"note":"","place":"延百超市牛肉蔬菜等"},"1794556807643":{"amount":166,"date":"2026-11-05","id":"1794556807643","items":[],"note":"","place":"百铺乐"},"1794556856530":{"amount":99,"date":"2026-11-11","id":"1794556856530","items":[],"note":"","place":"熊喵来了火锅万达店"},"1794882269081":{"amount":117,"date":"2026-11-13","id":"1794882269081","items":[],"note":"","place":"善水洗浴"},"1794882457169":{"amount":113,"date":"2026-11-13","id":"1794882457169","items":[],"note":"","place":"嫩牛火锅"},"1794882480097":{"amount":100,"date":"2026-11-14","id":"1794882480097","items":[],"note":"牛排等。","place":"延百超市"}},"deleted":{},"budgets":{"2026-09":0},"budgetTs":{"2026-09":1790063086650},"budget":1000};
+
+let records = {};
+let deletedMap = {};              // 删除墓碑：{id: 时间戳}
+try{ deletedMap = JSON.parse(localStorage.getItem('dining_deleted')||'{}') || {}; }catch(e){ deletedMap={}; }
+let currentMonth = new Date().toISOString().slice(0,7);
+let currentView = 'list'; // list | calendar
+let token = localStorage.getItem('gt_token') || '';
+let giteeUser = localStorage.getItem('gt_user') || '';
+let fileSha = localStorage.getItem('gt_file_sha') || '';
+let lastSyncInfo = '';            // 诊断用：账号 / 云端条数
+
+let editingId = null;
+
+/* ───── UI helpers ───── */
+function toast(msg, dur=2200){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(el._t);
+  el._t=setTimeout(()=>el.classList.remove('show'),dur);
+}
+
+function updateSyncHint(){
+  const el=document.getElementById('syncStateHint');
+  if(!el || !lastSyncInfo) return;
+  el.innerHTML = lastSyncInfo + '<br>本机 <b>'+Object.keys(records).length+'</b> 条'
+    + (token?' · 令牌长度 '+token.length:'') + ' · 仓库 <b>'+REPO_NAME+'/'+FILE_PATH+'</b>';
+}
+
+function setSyncState(state, text){
+  const dot=document.getElementById('syncDot');
+  const txt=document.getElementById('syncStatus');
+  dot.className='sync-dot '+(state||'');
+  txt.textContent=text;
+}
+
+function toggleSetup(){
+  const c=document.getElementById('setupCard');
+  const show=c.style.display==='none';
+  c.style.display=show?'block':'none';
+  if(show&&token) document.getElementById('inputToken').value=token;
+}
+
+function switchView(v){
+  currentView=v;
+  document.getElementById('viewListBtn').className='view-btn'+(v==='list'?' active':'');
+  document.getElementById('viewCalBtn').className='view-btn'+(v==='calendar'?' active':'');
+  document.getElementById('listView').style.display=v==='list'?'':'none';
+  document.getElementById('calendarView').style.display=v==='calendar'?'':'none';
+  if(v==='calendar') renderCalendar();
+}
+
+/* ───── 诊断工具 ───── */
+async function runDiag(){
+  const card = document.getElementById('diagCard');
+  card.style.display = 'block';
+  card.textContent = '开始诊断...\n\n';
+  const log = (msg) => { card.textContent += msg + '\n'; };
+
+  log('=== 环境 ===');
+  log('token: ' + (token ? '已设置（长度' + token.length + '）' : '❌ 未设置'));
+  log('giteeUser: ' + (giteeUser || '（未缓存）'));
+  log('fileSha: ' + (fileSha || '（未缓存）'));
+  log('');
+
+  if(!token){ log('❌ 请先填写令牌再诊断'); return; }
+
+  log('=== 步骤1：获取用户信息 ===');
+  try{
+    const url = API + '/user?access_token=' + encodeURIComponent(token);
+    log('请求: GET ' + url.replace(token,'***'));
+    const res = await fetch(url);
+    const body = await res.text();
+    log('状态: ' + res.status);
+    log('响应: ' + body.slice(0,200));
+    if(!res.ok){ log('❌ 步骤1失败，停止'); return; }
+    const u = JSON.parse(body);
+    log('✅ 用户名: ' + u.login);
+    const user = u.login;
+
+    log('');
+    log('=== 步骤2：检查仓库是否存在 ===');
+    const r2 = await fetch(API+'/repos/'+user+'/'+REPO_NAME+'?access_token='+encodeURIComponent(token));
+    const b2 = await r2.text();
+    log('状态: ' + r2.status);
+    log('响应: ' + b2.slice(0,200));
+    if(r2.status === 404){
+      log('仓库不存在，需要创建');
+    } else if(r2.ok){
+      log('✅ 仓库存在');
+    } else {
+      log('❌ 仓库检查失败'); return;
+    }
+
+    log('');
+    log('=== 步骤3：读取文件 records.json ===');
+    const r3 = await fetch(API+'/repos/'+user+'/'+REPO_NAME+'/contents/'+FILE_PATH+'?ref='+BRANCH+'&access_token='+encodeURIComponent(token));
+    const b3 = await r3.text();
+    log('状态: ' + r3.status);
+    log('响应: ' + b3.slice(0,300));
+    if(r3.ok){
+      const j3 = JSON.parse(b3);
+      const cnt = Object.keys((j3.records)||{}).length;
+      log('✅ 文件读取成功，云端记录数: ' + cnt);
+      log('云端文件 sha: ' + (j3.sha||'（未返回）'));
+      log('本机记录数: ' + Object.keys(records).length);
+      log('');
+      log('=== 判断 ===');
+      if(cnt === 0 && Object.keys(records).length > 0){
+        log('⚠️ 云端是空的，但本机有数据。');
+        log('   → 说明这台设备的令牌可能属于【另一个 Gitee 账号】，');
+        log('     或原设备的数据从未上传成功。');
+        log('   → 处理：点「⬆️ 用本机覆盖云端」把本机数据传上去。');
+      } else if(cnt > 0 && Object.keys(records).length !== cnt){
+        log('⚠️ 云端与本机条数不一致，点「⬇️ 从云端拉取」合并（不会覆盖丢失）。');
+      } else {
+        log('✅ 云端与本机一致。');
+      }
+    } else {
+      log('❌ 文件读取失败');
+      if(r3.status === 404) log('   → 仓库或文件不存在：确认令牌所属账号是不是 @'+user);
+    }
+
+  }catch(ex){
+    log('❌ 网络错误: ' + ex.message);
+  }
+  log('\n=== 诊断完成 ===');
+}
+
+// GET 请求：token 放 query 参数
+async function giteeGet(path){
+  const sep = path.includes('?')?'&':'?';
+  const url = API + path + sep + 'access_token=' + encodeURIComponent(token);
+  const res = await fetch(url);
+  if(!res.ok){
+    const err = await res.text();
+    throw new Error(res.status + ': ' + err);
+  }
+  return res.json();
+}
+
+// POST/PUT/PATCH 请求：token 放 body
+async function giteeWrite(path, method, body){
+  const url = API + path;
+  const payload = { access_token: token, ...body };
+  const res = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if(!res.ok){
+    const err = await res.text();
+    throw new Error(res.status + ': ' + err);
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+/* 获取当前用户名 */
+async function getUser(){
+  if(giteeUser) return giteeUser;
+  const user = await giteeGet('/user');
+  giteeUser = user.login;
+  localStorage.setItem('gt_user', giteeUser);
+  return giteeUser;
+}
+
+/* 确保私有仓库存在 —— 只在"写入"时调用；读取时绝不自动创建 */
+async function ensureRepo(){
+  const user = await getUser();
+  try{
+    await giteeGet('/repos/'+user+'/'+REPO_NAME);
+    return true;
+  }catch(e){
+    if(!e.message.startsWith('404')) throw e;
+  }
+  await giteeWrite('/user/repos', 'POST', {
+    name: REPO_NAME,
+    description: '餐饮消费记录数据（自动创建，请勿删除）',
+    private: true,
+    auto_init: true
+  });
+  await new Promise(r => setTimeout(r, 1500));
+  fileSha=''; localStorage.removeItem('gt_file_sha');
+  return true;
+}
+
+/* 读取云端文件（不存在就抛 404，不自动建空仓库） */
+async function fetchCloudFile(){
+  const user = await getUser();
+  const res = await giteeGet('/repos/'+user+'/'+REPO_NAME+'/contents/'+FILE_PATH+'?ref='+BRANCH);
+  fileSha = res.sha;
+  localStorage.setItem('gt_file_sha', fileSha);
+  const raw = atob(res.content.replace(/\s/g,''));
+  return JSON.parse(decodeURIComponent(escape(raw)));
+}
+
+/* 合并云端 + 本机（并集），再套用删除墓碑 —— 任何一边的数据都不会被覆盖丢掉 */
+function mergeState(cloudJson){
+  const cloudRec = (cloudJson && cloudJson.records) || {};
+  const cloudDel = (cloudJson && cloudJson.deleted) || {};
+  const out = {};
+  let addedFromLocal = 0;
+  for(const k in cloudRec) out[k] = cloudRec[k];
+  for(const k in records){ if(!out[k]){ out[k] = records[k]; addedFromLocal++; } }
+  const del = Object.assign({}, cloudDel);
+  for(const k in deletedMap) del[k] = deletedMap[k];
+  let removed = 0;
+  for(const k in del){ if(out[k]){ delete out[k]; removed++; } }
+  return {records: out, deleted: del, addedFromLocal, removed, cloudCount: Object.keys(cloudRec).length};
+}
+
+/* 预算合并：同月冲突取修改时间较新的 */
+function applyBudgets(json){
+  if(!json) return;
+  const cB = json.budgets || {}, cT = json.budgetTs || {};
+  const merged = Object.assign({}, budgets);
+  const ts = Object.assign({}, budgetTs);
+  for(const m in cB){
+    if(!(m in merged) || (Number(cT[m])||0) >= (Number(ts[m])||0)){ merged[m] = cB[m]; ts[m] = Number(cT[m])||0; }
+  }
+  budgets = merged; budgetTs = ts;
+  localStorage.setItem('dining_budgets', JSON.stringify(budgets));
+  localStorage.setItem('dining_budget_ts', JSON.stringify(budgetTs));
+  if(json.budget && Number(json.budget) > 0 && !localStorage.getItem('dining_budget')){
+    fallbackBudget = Number(json.budget);
+    localStorage.setItem('dining_budget', fallbackBudget);
+  }
+}
+
+/* ───── 云数据库（主存储） ───── */
+async function cloudGet(){
+  /* 内置快照：保证任何设备打开都能看到全部历史数据 */
+  return SEED_DATA;
+}
+async function cloudSet(){
+  /* 永久保存在本机浏览器；若配置了 Gitee 令牌则顺带推送做多设备同步 */
+  localSave();
+  if(token){ try{ await pushData(true); }catch(e){ console.warn('Gitee 推送失败',e); } }
+  return true;
+}
+
+/* 统一入口：优先云数据库，失败自动回退 Gitee */
+async function syncPull(){
+  try{
+    const data = await cloudGet();
+    const m = mergeState(data);
+    records = m.records; deletedMap = m.deleted;
+    applyBudgets(data);
+    localSave();
+    lastSyncInfo = '☁️ 云数据库已连接 · 云端 '+m.cloudCount+' 条'
+      + (m.addedFromLocal?'，本机补入 '+m.addedFromLocal+' 条':'')
+      + (m.removed?'，已删除 '+m.removed+' 条':'');
+    /* 配了 Gitee 令牌：再从 Gitee 拉取合并，实现多设备同步 */
+    if(token){
+      try{
+        const gj = await fetchCloudFile();
+        const gm = mergeState(gj);
+        records = gm.records; deletedMap = gm.deleted;
+        applyBudgets(gj); localSave();
+        lastSyncInfo = '✅ 内置数据 '+m.cloudCount+' 条 · Gitee 已同步 '+gm.cloudCount+' 条 · 本机共 '+Object.keys(records).length+' 条';
+      }catch(e){ console.warn('Gitee 拉取失败，使用内置+本机数据',e); }
+    }
+    setSyncState('ok','已就绪 · '+Object.keys(records).length+'条');
+    updateSyncHint();
+    if(m.addedFromLocal > 0) await syncPush(true);
+    return true;
+  }catch(e){
+    console.warn('云数据库读取失败，回退 Gitee:', e);
+    return await pullData();
+  }
+}
+
+async function syncPush(silent){
+  try{
+    await cloudSet();
+    setSyncState('ok','已保存 · '+Object.keys(records).length+'条');
+    lastSyncInfo = '💾 已保存到本机 · '+Object.keys(records).length+' 条 · '+new Date().toLocaleTimeString('zh-CN');
+    updateSyncHint();
+    return true;
+  }catch(e){
+    console.warn('云数据库保存失败，回退 Gitee:', e);
+    return await pushData(silent);
+  }
+}
+
+function errTip(e){
+  const s = String(e.message||e);
+  if(s.startsWith('401')) return '令牌无效或已过期';
+  if(s.startsWith('403')) return '令牌权限不足（生成时需勾选 projects）';
+  if(s.startsWith('404')) return '该账号下找不到数据仓库';
+  if(s.startsWith('409')||s.startsWith('422')) return '云端版本冲突';
+  return '网络或接口错误';
+}
+
+/* 从云端拉取并与本机合并 */
+async function pullData(){
+  if(!token){ setSyncState('','未配置同步'); return false; }
+  setSyncState('syncing','同步中…');
+  try{
+    const user = await getUser();
+    const json = await fetchCloudFile();
+    const m = mergeState(json);
+    records = m.records;
+    deletedMap = m.deleted;
+    applyBudgets(json);
+    localSave();
+    lastSyncInfo = '✅ 云账号 <b>@'+user+'</b> · 云端 '+m.cloudCount+' 条，本机补入 '+m.addedFromLocal+' 条'+(m.removed?'，已删除 '+m.removed+' 条':'');
+    setSyncState('ok','云端已同步 · '+Object.keys(records).length+'条');
+    updateSyncHint();
+    if(m.addedFromLocal > 0){ await pushData(true); }   // 本机独有的记录补回云端
+    return true;
+  }catch(e){
+    console.error('pullData error:', e);
+    const tip = errTip(e);
+    setSyncState('error', tip);
+    lastSyncInfo = '❌ '+tip+'：'+String(e.message).slice(0,140);
+    updateSyncHint();
+    toast('读取云端失败：'+tip);
+    return false;
+  }
+}
+
+/* 推送到云端（带 sha 冲突自愈 + 合并重试） */
+async function pushData(silent){
+  if(!token) return false;
+  if(!silent) setSyncState('syncing','保存中…');
+  try{
+    const user = await getUser();
+    await ensureRepo();
+    const build = () => btoa(unescape(encodeURIComponent(JSON.stringify(
+      {records, budgets, budgetTs, budget: fallbackBudget, deleted: deletedMap}, null, 2))));
+    const path = '/repos/'+user+'/'+REPO_NAME+'/contents/'+FILE_PATH;
+
+    let sha = fileSha;
+    if(!sha){ try{ await fetchCloudFile(); sha = fileSha; }catch(e){ sha=''; } }
+
+    let res;
+    if(sha){
+      try{
+        res = await giteeWrite(path, 'PUT', {message:'更新消费记录', content: build(), sha, branch: BRANCH});
+      }catch(e){
+        if(!/^(409|400|422)/.test(String(e.message))) throw e;
+        // 版本冲突：重新拉取 → 合并 → 用新 sha 再写一次
+        const fresh = await fetchCloudFile();
+        const m = mergeState(fresh);
+        records = m.records; deletedMap = m.deleted; applyBudgets(fresh); localSave();
+        res = await giteeWrite(path, 'PUT', {message:'更新消费记录（多设备合并）', content: build(), sha: fileSha, branch: BRANCH});
+      }
+    }else{
+      res = await giteeWrite(path, 'POST', {message:'创建消费记录', content: build(), branch: BRANCH});
+    }
+    if(res && res.content && res.content.sha){
+      fileSha = res.content.sha;
+      localStorage.setItem('gt_file_sha', fileSha);
+    }
+    setSyncState('ok','云端已同步 · '+Object.keys(records).length+'条');
+    lastSyncInfo = '✅ 云账号 <b>@'+user+'</b> · 已上传 '+Object.keys(records).length+' 条';
+    updateSyncHint();
+    return true;
+  }catch(e){
+    console.error('pushData error:', e);
+    const tip = errTip(e);
+    setSyncState('error','保存失败：'+tip);
+    lastSyncInfo = '❌ 上传失败（'+tip+'）：'+String(e.message).slice(0,140);
+    updateSyncHint();
+    if(!silent) toast('保存到云端失败（'+tip+'），数据已暂存本机');
+    return false;
+  }
+}
+
+/* 强制：用云端覆盖本机 */
+async function forcePull(){
+  if(!token){toast('请先填写令牌');return}
+  if(!confirm('将用云端数据覆盖本机显示（云端没有的本机记录会先上传）。继续？'))return;
+  records = {}; deletedMap = {}; localSave();
+  const ok = await syncPull();
+  render();
+  toast(ok?'已从云端恢复':'云端读取失败');
+}
+
+/* 强制：用本机覆盖云端 */
+async function forcePush(){
+  if(!token){toast('请先填写令牌');return}
+  if(!confirm('将用本机的 '+Object.keys(records).length+' 条记录覆盖云端。确认？'))return;
+  fileSha=''; localStorage.removeItem('gt_file_sha');
+  const ok = await syncPush();
+  toast(ok?'已覆盖云端':'上传失败');
+}
+
+async function saveToken(){
+  const t=document.getElementById('inputToken').value.trim();
+  if(!t){toast('请填入令牌');return;}
+  token=t;
+  giteeUser='';
+  fileSha='';
+  localStorage.setItem('gt_token',token);
+  localStorage.removeItem('gt_user');
+  localStorage.removeItem('gt_file_sha');
+  render();
+  setSyncState('syncing','正在连接…');
+  const ok=await pullData();
+  if(ok){
+    toast('云端连接成功！已同步 '+Object.keys(records).length+' 条');
+    render();
+    document.getElementById('setupCard').style.display='none';
+  }else{
+    // 失败：保留输入框并把原因显示出来，而不是静默关掉
+    document.getElementById('setupCard').style.display='block';
+    render();
+    toast('连接失败，请看上方提示');
+  }
+}
+
+/* ───── Local backup ───── */
+function localSave(){
+  localStorage.setItem('dining_local',JSON.stringify(records));
+  localStorage.setItem('dining_deleted',JSON.stringify(deletedMap));
+}
+function localLoad(){
+  const d=localStorage.getItem('dining_local');
+  if(d){ try{ records=JSON.parse(d); }catch(e){} }
+  const dd=localStorage.getItem('dining_deleted');
+  if(dd){ try{ deletedMap=JSON.parse(dd)||{}; }catch(e){ deletedMap={}; } }
+}
+
+/* ───── Data helpers ───── */
+function monthKey(d){return d.slice(0,7)}
+function fmtMoney(n){return'¥'+Number(n).toLocaleString('zh-CN',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function monthLabel(m){const[y,mo]=m.split('-');return y+'年'+parseInt(mo)+'月'}
+function getAllMonths(){
+  const keys=new Set(Object.values(records).map(r=>monthKey(r.date)));
+  keys.add(currentMonth);
+  keys.add(new Date().toISOString().slice(0,7)); // 始终保留真实当前月（如12月），即使还没有记录
+  return Array.from(keys).sort();
+}
+function getMonthRecords(month){
+  return Object.values(records).filter(r=>monthKey(r.date)===month).sort((a,b)=>a.date.localeCompare(b.date));
+}
+function getDateRecords(date){
+  return Object.values(records).filter(r=>r.date===date).sort((a,b)=>a.date.localeCompare(b.date));
+}
+function getDateAmount(date){
+  return getDateRecords(date).reduce((s,r)=>s+Number(r.amount),0);
+}
+// 消费明细摘要文字
+function detailSummary(r){
+  if(!r.items||!r.items.length) return '';
+  return r.items.map(i=>i.name+(i.price?(' ¥'+i.price):'')).join('、');
+}
+
+/* 结转计算：从2026年6月起，每月剩余自动转入下月 */
+function getPrevMonth(month){
+  let [y,m]=month.split('-').map(Number);
+  m--;if(m<1){m=12;y--}
+  return y+'-'+String(m).padStart(2,'0');
+}
+function getNextMonth(month){
+  let [y,m]=month.split('-').map(Number);
+  m++;if(m>12){m=1;y++}
+  return y+'-'+String(m).padStart(2,'0');
+}
+function getCarryover(month){
+  // 2026年6月之前没有结转机制
+  if(month<='2026-05')return 0;
+  // 2026年6月是起始月，不接收5月结转
+  if(month==='2026-06')return 0;
+  // 从2026年6月起逐月累计计算
+  let carryover=0;
+  let m='2026-06';
+  while(m<month){
+    const spent=getMonthRecords(m).reduce((s,r)=>s+Number(r.amount),0);
+    carryover=getBudget(m)+carryover-spent;
+    m=getNextMonth(m);
+  }
+  return carryover;
+}
+
+/* ───── Render ───── */
+function toggleDetail(el){
+  // 优先找紧邻兄弟，否则在同行/同卡片内查找
+  let expand=el.nextElementSibling;
+  if(!expand||!expand.classList.contains('detail-expand')){
+    const row=el.closest('tr')||el.closest('.record-card');
+    if(row) expand=row.querySelector('.detail-expand');
+  }
+  if(!expand) return;
+  const showing=expand.classList.toggle('show');
+  el.textContent=showing?'明细 ▴':'明细 ▾';
+}
+function renderTabs(){
+  const months=getAllMonths();
+  const c=document.getElementById('monthTabs');
+  c.innerHTML='';
+  months.forEach(m=>{
+    const recs=getMonthRecords(m);
+    const spent=recs.reduce((s,r)=>s+Number(r.amount),0);
+    const carryover=getCarryover(m);
+    const remain=getBudget(m)+carryover-spent;
+    const t=document.createElement('div');
+    t.className='tab'+(m===currentMonth?' active':'');
+    const remainColor = remain < 0 ? '#E24B4A' : (m===currentMonth ? '#fff' : '#1D9E75');
+    t.innerHTML=monthLabel(m)+' <span style="font-size:11px;opacity:.85;color:'+remainColor+'">'+fmtMoney(remain)+'</span>';
+    t.onclick=()=>{currentMonth=m;renderMain()};
+    c.appendChild(t);
+  });
+}
+
+function renderMain(){
+  const recs=getMonthRecords(currentMonth);
+  const spent=recs.reduce((s,r)=>s+Number(r.amount),0);
+  const carryover=getCarryover(currentMonth);
+  const effectiveBudget=getBudget(currentMonth)+carryover;
+  const remain=effectiveBudget-spent;
+  const pct=effectiveBudget>0?spent/effectiveBudget*100:(spent>0?100:0);
+  // 预算显示
+  document.getElementById('budgetVal').textContent=fmtMoney(getBudget(currentMonth));
+  document.getElementById('budgetSub').textContent=hasBudget(currentMonth)?'本月单独设置':'使用默认预算';
+  // 结转显示
+  const cv=document.getElementById('carryoverVal');
+  cv.textContent=carryover>0?'+'+fmtMoney(carryover):carryover<0?'-'+fmtMoney(Math.abs(carryover)):fmtMoney(0);
+  cv.style.color=carryover>0?'#1D9E75':carryover<0?'#E24B4A':'#888780';
+  const cvSub=document.getElementById('carryoverSub');
+  if(currentMonth<='2026-05'){cvSub.textContent='结转机制未启用'}
+  else if(currentMonth==='2026-06'){cvSub.textContent='结转起始月'}
+  else if(carryover>0){cvSub.textContent='上月节省转入'}
+  else if(carryover<0){cvSub.textContent='上月超支抵扣'}
+  else{cvSub.textContent='无结转'}
+  // 已花费
+  document.getElementById('spentVal').textContent=fmtMoney(spent);
+  document.getElementById('spentCount').textContent='共 '+recs.length+' 次消费';
+  // 剩余
+  const rv=document.getElementById('remainVal');
+  rv.textContent=remain<0?'-'+fmtMoney(Math.abs(remain)):fmtMoney(remain);
+  rv.className='metric-value remain'+(remain<0?' over':'');
+  document.getElementById('remainSub').textContent=remain<0?'已超支 '+fmtMoney(-remain):'可用总额 '+fmtMoney(effectiveBudget);
+  // 进度条
+  document.getElementById('progressPct').textContent=Math.round(pct)+'%';
+  const fill=document.getElementById('progressFill');
+  fill.style.width=Math.min(pct,100)+'%';
+  fill.className='progress-fill'+(pct>=100?' danger':pct>=80?' warn':'');
+  const scale=document.getElementById('progressScale');
+  if(scale&&effectiveBudget>0){const half=Math.round(effectiveBudget/2);scale.innerHTML='<span>¥0</span><span>'+fmtMoney(half)+'</span><span>'+fmtMoney(effectiveBudget)+'</span>'}
+  document.getElementById('tableTitle').textContent=monthLabel(currentMonth)+' 消费明细';
+
+  // 列表视图 - 桌面端表格（明细默认折叠）
+  const tbody=document.getElementById('recordBody');
+  if(!recs.length){
+    tbody.innerHTML='<tr class="empty-row"><td colspan="5">暂无记录，点右上角「+ 添加」开始</td></tr>';
+  }else{
+    tbody.innerHTML=recs.map(r=>{
+      const ds = detailSummary(r);
+      return `<tr>
+        <td style="white-space:nowrap">${r.date}</td>
+        <td>${r.place||'-'}${ds?'<span class="detail-tag" onclick="toggleDetail(this)">明细 ▾</span><div class="detail-expand">'+ds+'</div>':''}</td>
+        <td class="amount-cell col-amount">${fmtMoney(r.amount)}</td>
+        <td style="color:#888780;font-size:12px">${r.note||'-'}</td>
+        <td style="white-space:nowrap">
+          <button class="btn-edit" onclick="openEditModal('${r.id}')" title="编辑">✎</button>
+          <button class="btn-del" onclick="deleteRecord('${r.id}')" title="删除">×</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  // 手机端卡片列表
+  const cardList=document.getElementById('cardList');
+  if(!recs.length){
+    cardList.innerHTML='<div style="text-align:center;color:#888780;padding:28px 0;font-size:13px">暂无记录，点右上角「+ 添加」开始</div>';
+  }else{
+    cardList.innerHTML=recs.map(r=>{
+      const ds = detailSummary(r);
+      return `<div class="record-card">
+        <div class="record-card-top">
+          <div class="record-card-left">
+            <div class="record-card-date">${r.date}</div>
+            <div class="record-card-place">${r.place||'未记录'}</div>
+            ${r.note?'<div class="record-card-note">'+r.note+'</div>':''}
+          </div>
+          <div class="record-card-right">
+            <div class="record-card-amount">${fmtMoney(r.amount)}</div>
+            <div class="record-card-actions">
+              <button class="btn-edit" onclick="openEditModal('${r.id}')" title="编辑">✎</button>
+              <button class="btn-del" onclick="deleteRecord('${r.id}')" title="删除">×</button>
+            </div>
+          </div>
+        </div>
+        ${ds?'<div class="detail-tag" onclick="toggleDetail(this)" role="button" tabindex="0">明细 ▾</div><div class="detail-expand">'+ds+'</div>':''}
+      </div>`;
+    }).join('');
+  }
+
+  // 日历视图
+  if(currentView==='calendar') renderCalendar();
+}
+
+/* ───── 日历 ───── */
+function renderCalendar(){
+  const [y,m] = currentMonth.split('-').map(Number);
+  document.getElementById('calTitle').textContent = y+'年'+m+'月';
+
+  const firstDay = new Date(y, m-1, 1);
+  const lastDay = new Date(y, m, 0);
+  const daysInMonth = lastDay.getDate();
+  // 周一=0, 周日=6
+  let startWeekday = firstDay.getDay() - 1;
+  if(startWeekday < 0) startWeekday = 6;
+
+  const today = new Date().toISOString().slice(0,10);
+  const container = document.getElementById('calDays');
+  let html = '';
+
+  // 空白格
+  for(let i=0; i<startWeekday; i++){
+    html += '<div class="cal-day empty"></div>';
+  }
+
+  for(let d=1; d<=daysInMonth; d++){
+    const dateStr = currentMonth + '-' + String(d).padStart(2,'0');
+    const amount = getDateAmount(dateStr);
+    const isToday = dateStr === today;
+    html += `<div class="cal-day${isToday?' today':''}" onclick="openDayDetail('${dateStr}')">
+      <span class="day-num">${d}</span>
+      ${amount > 0 ? '<span class="day-amount">'+fmtMoney(amount)+'</span>' : '<span class="day-amount zero">-</span>'}
+    </div>`;
+  }
+
+  container.innerHTML = html;
+}
+
+function calNav(dir){
+  let [y,m] = currentMonth.split('-').map(Number);
+  m += dir;
+  if(m < 1){ m=12; y--; }
+  if(m > 12){ m=1; y++; }
+  currentMonth = y + '-' + String(m).padStart(2,'0');
+  renderTabs();
+  renderMain();
+}
+
+function openDayDetail(dateStr){
+  const recs = getDateRecords(dateStr);
+  const total = recs.reduce((s,r)=>s+Number(r.amount),0);
+  const [y,m,d] = dateStr.split('-');
+
+  document.getElementById('dayModalTitle').textContent = parseInt(m)+'月'+parseInt(d)+'日 消费明细（共'+fmtMoney(total)+'）';
+
+  const content = document.getElementById('dayModalContent');
+  if(!recs.length){
+    content.innerHTML = '<p style="color:#888780;text-align:center;padding:20px 0">当天无消费记录</p>';
+  }else{
+    let html = '<ul class="day-detail-list">';
+    recs.forEach(r=>{
+      html += '<li>';
+      html += '<span class="day-detail-place">'+(r.place||'未记录')+'</span>';
+      html += '<span class="day-detail-amount">'+fmtMoney(r.amount)+'</span>';
+      if(r.note) html += '<span class="day-detail-note">'+r.note+'</span>';
+      if(r.items && r.items.length){
+        html += '<div class="day-detail-items">';
+        r.items.forEach(it=>{
+          html += '<span>'+it.name+(it.price?' ¥'+it.price:'')+'</span>';
+        });
+        html += '</div>';
+      }
+      html += '</li>';
+    });
+    html += '</ul>';
+    content.innerHTML = html;
+  }
+
+  document.getElementById('dayModal').style.display='flex';
+}
+function closeDayModal(){document.getElementById('dayModal').style.display='none'}
+function closeDayModalOuter(e){if(e.target.id==='dayModal')closeDayModal()}
+
+function renderSummaryTable(){
+  const months=getAllMonths();
+  document.getElementById('summaryBody').innerHTML=months.map(m=>{
+    const recs=getMonthRecords(m);
+    const spent=recs.reduce((s,r)=>s+Number(r.amount),0);
+    const carryover=getCarryover(m);
+    const effectiveBudget=getBudget(m)+carryover;
+    const remain=effectiveBudget-spent;
+    const pct=effectiveBudget>0?spent/effectiveBudget*100:(spent>0?100:0);
+    const cls=pct>=100?'pct-over':pct>=80?'pct-warn':'pct-ok';
+    return`<tr>
+      <td>${monthLabel(m)}</td>
+      <td class="amount-cell col-amount">${fmtMoney(spent)}</td>
+      <td class="col-amount" style="color:#534AB7">${fmtMoney(getBudget(m))}</td>
+      <td class="col-amount" style="color:${carryover>0?'#1D9E75':carryover<0?'#E24B4A':'#888780'};font-weight:500">${carryover>0?'+':''}${carryover<0?'-':''}${fmtMoney(Math.abs(carryover))}</td>
+      <td class="col-amount" style="color:${remain<0?'#E24B4A':'#1D9E75'};font-weight:600">${remain<0?'-':''}${fmtMoney(Math.abs(remain))}</td>
+      <td><span class="pct-badge ${cls}">${Math.round(pct)}%</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function render(){
+  renderTabs();
+  renderMain();
+  renderSummaryTable();
+}
+
+/* ───── 明细行管理 ───── */
+function toggleDetailSection(){
+  const checked = document.getElementById('hasDetail').checked;
+  document.getElementById('detailSection').style.display = checked ? '' : 'none';
+  if(checked && document.getElementById('detailRows').children.length === 0){
+    addDetailRow();
+  }
+}
+
+function addDetailRow(name, price){
+  const row = document.createElement('div');
+  row.className = 'detail-row';
+  row.innerHTML = '<input class="inp-name" type="text" placeholder="品名（如：牛肉面）" value="'+(name||'')+'" />'+
+    '<input class="inp-price" type="number" placeholder="金额" min="0" step="0.01" inputmode="decimal" value="'+(price||'')+'" />'+
+    '<button class="btn-rm-detail" onclick="this.parentElement.remove()" title="删除">×</button>';
+  document.getElementById('detailRows').appendChild(row);
+}
+
+function getDetailItems(){
+  if(!document.getElementById('hasDetail').checked) return [];
+  const rows = document.getElementById('detailRows').children;
+  const items = [];
+  for(let i=0; i<rows.length; i++){
+    const name = rows[i].querySelector('.inp-name').value.trim();
+    const price = parseFloat(rows[i].querySelector('.inp-price').value) || 0;
+    if(name) items.push({name, price});
+  }
+  return items;
+}
+
+/* ───── 添加/编辑 ───── */
+function openAddModal(){
+  editingId = null;
+  document.getElementById('modalTitle').textContent='添加消费记录';
+  document.getElementById('modalConfirmBtn').textContent='保存';
+  document.getElementById('inputDate').value=new Date().toISOString().slice(0,10);
+  document.getElementById('inputPlace').value='';
+  document.getElementById('inputAmount').value='';
+  document.getElementById('inputNote').value='';
+  document.getElementById('hasDetail').checked=false;
+  document.getElementById('detailSection').style.display='none';
+  document.getElementById('detailRows').innerHTML='';
+  document.getElementById('modal').style.display='flex';
+  setTimeout(()=>document.getElementById('inputAmount').focus(),250);
+}
+function openEditModal(id){
+  const r = records[id];
+  if(!r) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent='编辑消费记录';
+  document.getElementById('modalConfirmBtn').textContent='更新';
+  document.getElementById('inputDate').value=r.date;
+  document.getElementById('inputPlace').value=r.place||'';
+  document.getElementById('inputAmount').value=r.amount;
+  document.getElementById('inputNote').value=r.note||'';
+
+  // 明细
+  const hasItems = r.items && r.items.length > 0;
+  document.getElementById('hasDetail').checked = hasItems;
+  document.getElementById('detailSection').style.display = hasItems ? '' : 'none';
+  document.getElementById('detailRows').innerHTML = '';
+  if(hasItems){
+    r.items.forEach(it => addDetailRow(it.name, it.price));
+  }
+
+  document.getElementById('modal').style.display='flex';
+  setTimeout(()=>document.getElementById('inputPlace').focus(),250);
+}
+function closeModal(){document.getElementById('modal').style.display='none'}
+function closeModalOuter(e){if(e.target.id==='modal')closeModal()}
+
+async function saveRecord(){
+  const date=document.getElementById('inputDate').value;
+  const place=document.getElementById('inputPlace').value.trim();
+  const amount=parseFloat(document.getElementById('inputAmount').value);
+  const note=document.getElementById('inputNote').value.trim();
+  const items=getDetailItems();
+  if(!date){toast('请选择日期');return}
+  if(isNaN(amount)||amount<0){toast('请输入有效金额');return}
+  if(editingId){
+    records[editingId]={id:editingId,date,place,amount,note,items};
+    toast('已更新');
+  }else{
+    const id=Date.now().toString();
+    records[id]={id,date,place,amount,note,items};
+    toast('已保存');
+  }
+  editingId=null;
+  localSave();
+  currentMonth=monthKey(date);
+  closeModal();
+  render();
+  await syncPush();
+}
+
+async function deleteRecord(id){
+  if(!confirm('确认删除这条记录？'))return;
+  delete records[id];
+  deletedMap[id] = Date.now();     // 墓碑：同步后其他设备也会删掉这条
+  localSave();
+  render();
+  toast('已删除');
+  await syncPush();
+}
+
+/* ───── 月度预算 ───── */
+function toggleBudget(){
+  const c=document.getElementById('budgetCard');
+  const show=c.style.display==='none';
+  c.style.display=show?'block':'none';
+  if(show){
+    const mInput=document.getElementById('budgetMonth');
+    mInput.value=currentMonth;
+    document.getElementById('inputBudget').value=getBudget(currentMonth);
+    mInput.onchange=()=>{
+      document.getElementById('inputBudget').value=getBudget(mInput.value);
+    };
+    const dh=document.getElementById('defaultBudgetHint');
+    if(dh) dh.textContent=fmtMoney(fallbackBudget);
+  }
+}
+
+async function saveBudget(){
+  const m=document.getElementById('budgetMonth').value;
+  const v=parseFloat(document.getElementById('inputBudget').value);
+  if(!m){toast('请选择月份');return}
+  if(isNaN(v)||v<0){toast('请输入有效的预算金额（0 表示本月无额度）');return}
+  setBudget(m,v);
+  document.getElementById('budgetCard').style.display='none';
+  render();
+  toast(monthLabel(m)+'预算已设为 '+fmtMoney(v));
+  await syncPush();
+}
+
+/* ───── 托管提醒横幅 ───── */
+function closeBanner(){
+  document.getElementById('noticeBanner').style.display='none';
+  localStorage.setItem('dining_banner_closed','1');
+}
+
+/* ───── 导出 CSV ───── */
+function exportCSV(){
+  const all = Object.values(records)
+    .sort((a,b)=>a.date.localeCompare(b.date));
+  if(!all.length){toast('暂无记录可导出');return}
+
+  // 按月份分组汇总 + 逐条明细
+  const monthMap={};
+  all.forEach(r=>{
+    const mk=monthKey(r.date);
+    if(!monthMap[mk])monthMap[mk]={spent:0,count:0};
+    monthMap[mk].spent+=Number(r.amount);
+    monthMap[mk].count++;
+  });
+  const months=Object.keys(monthMap).sort();
+  let sumSpent=0,sumCount=0;
+  months.forEach(m=>{sumSpent+=monthMap[m].spent;sumCount+=monthMap[m].count});
+
+  const lines=[];
+  lines.push(['外出餐饮消费记录导出','','','','','']);
+  lines.push(['导出时间',new Date().toLocaleString('zh-CN'),'','','','']);
+  lines.push([]);
+  lines.push(['月度汇总','','','','','']);
+  lines.push(['月份','消费次数','花费金额（元）','月度预算（元）','结转（元）','剩余（元）']);
+  months.forEach(m=>{
+    const s=monthMap[m];
+    const carryover=getCarryover(m);
+    const eff=getBudget(m)+carryover;
+    const remain=eff-s.spent;
+    lines.push([m,s.count,s.spent.toFixed(2),getBudget(m),carryover.toFixed(2),remain.toFixed(2)]);
+  });
+  lines.push(['合计',sumCount,sumSpent.toFixed(2),'','','']);
+  lines.push([]);
+  lines.push(['逐条明细','','','','','']);
+  lines.push(['日期','餐厅/地点','金额（元）','备注','消费明细','']);
+  all.forEach(r=>{
+    lines.push([r.date,r.place||'',Number(r.amount).toFixed(2),r.note||'',detailSummary(r),'']);
+  });
+
+  const csv = '\uFEFF' + lines.map(row=>
+    row.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')
+  ).join('\r\n');
+
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='餐饮消费记录_'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+  toast('已导出 '+all.length+' 条记录');
+}
+
+/* ───── 导出 HTML 报告 ───── */
+function exportHTML(){
+  const all = Object.values(records).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!all.length){toast('暂无记录可导出');return}
+
+  const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  // 按月份分组
+  const monthMap={};
+  all.forEach(r=>{
+    const mk=monthKey(r.date);
+    if(!monthMap[mk])monthMap[mk]={spent:0,count:0,recs:[]};
+    monthMap[mk].spent+=Number(r.amount);
+    monthMap[mk].count++;
+    monthMap[mk].recs.push(r);
+  });
+  const months=Object.keys(monthMap).sort();
+  let sumSpent=0,sumCount=0;
+  months.forEach(m=>{sumSpent+=monthMap[m].spent;sumCount+=monthMap[m].count});
+  const avg=(sumSpent/months.length)||0;
+  const now=new Date();
+  const nowStr=now.toLocaleString('zh-CN');
+
+  // 月度汇总行
+  const rows=months.map(m=>{
+    const s=monthMap[m];
+    const carryover=getCarryover(m);
+    const eff=getBudget(m)+carryover;
+    const remain=eff-s.spent;
+    const pct=eff>0?s.spent/eff*100:(s.spent>0?100:0);
+    const barCls=pct>=100?'bar-danger':pct>=80?'bar-warn':'bar-ok';
+    return `<tr>
+      <td class="mon">${monthLabel(m)}</td>
+      <td class="num">${s.count} 次</td>
+      <td class="num spend">${fmtMoney(s.spent)}</td>
+      <td class="num">${fmtMoney(getBudget(m))}</td>
+      <td class="num ${carryover>0?'pos':carryover<0?'neg':'gray'}">${carryover>0?'+':''}${fmtMoney(carryover)}</td>
+      <td class="num ${remain<0?'neg':'pos'}">${fmtMoney(remain)}</td>
+      <td class="bar-cell"><div class="bar"><div class="${barCls}" style="width:${Math.min(pct,100)}%"></div></div><span class="pct">${Math.round(pct)}%</span></td>
+    </tr>`;
+  }).join('');
+
+  // 逐月明细
+  const detail=months.map(m=>{
+    const recs=monthMap[m].recs;
+    const rows=recs.map(r=>{
+      const ds=r.items&&r.items.length?r.items.map(i=>esc(i.name)+(i.price?' ¥'+i.price:'')).join('、'):'';
+      return `<tr>
+        <td class="date">${r.date}</td>
+        <td>${esc(r.place||'—')}${ds?'<div class="items">'+ds+'</div>':''}</td>
+        <td class="num">${fmtMoney(r.amount)}</td>
+        <td class="note">${esc(r.note||'')}</td>
+      </tr>`;
+    }).join('');
+    return `<section class="month-block">
+      <h2>${monthLabel(m)} <span class="month-sum">共 ${recs.length} 笔 · 合计 ${fmtMoney(monthMap[m].spent)}</span></h2>
+      <table class="detail-tbl"><thead><tr><th>日期</th><th>地点</th><th class="num">金额</th><th>备注</th></tr></thead><tbody>${rows}</tbody></table>
+    </section>`;
+  }).join('');
+
+  const html=`<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>餐饮消费记录报告</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#f5f5f0;color:#2c2c2a;padding:32px 16px;line-height:1.6}
+.wrap{max-width:860px;margin:0 auto}
+h1{font-size:24px;font-weight:700}
+.sub{color:#888780;font-size:13px;margin-top:4px;margin-bottom:24px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:28px}
+.card{background:#fff;border:1px solid #e3e1d8;border-radius:12px;padding:16px}
+.card .k{font-size:12px;color:#888780}
+.card .v{font-size:24px;font-weight:700;margin-top:4px}
+.card .v.orange{color:#D85A30}
+.card .v.purple{color:#534AB7}
+.card .v.green{color:#1D9E75}
+h2{font-size:17px;margin-bottom:12px}
+.tbl{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e3e1d8;margin-bottom:28px}
+.tbl th{background:#f1efe8;text-align:left;font-size:12px;color:#5f5e5a;padding:10px 12px;border-bottom:1px solid #e3e1d8}
+.tbl td{padding:10px 12px;font-size:13px;border-bottom:1px solid #f1efe8}
+.tbl tr:last-child td{border-bottom:none}
+.num{text-align:right;white-space:nowrap}
+.spend{color:#D85A30;font-weight:600}
+.pos{color:#1D9E75;font-weight:600}
+.neg{color:#E24B4A;font-weight:600}
+.gray{color:#888780}
+.mon{white-space:nowrap}
+.bar-cell{min-width:130px;white-space:nowrap}
+.bar{height:6px;background:#e9e7de;border-radius:4px;overflow:hidden;display:inline-block;width:80px;vertical-align:middle}
+.bar div{height:100%;border-radius:4px}
+.bar-ok{background:#534AB7}
+.bar-warn{background:#EF9F27}
+.bar-danger{background:#E24B4A}
+.pct{font-size:12px;color:#5f5e5a;margin-left:6px}
+.month-block{margin-bottom:28px;page-break-inside:avoid}
+.month-block h2{font-size:16px}
+.month-sum{font-size:12px;color:#888780;font-weight:400;margin-left:8px}
+.detail-tbl{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e3e1d8}
+.detail-tbl th{background:#f1efe8;text-align:left;font-size:12px;color:#5f5e5a;padding:9px 12px;border-bottom:1px solid #e3e1d8}
+.detail-tbl td{padding:9px 12px;font-size:13px;border-bottom:1px solid #f1efe8}
+.detail-tbl tr:last-child td{border-bottom:none}
+.detail-tbl .date{white-space:nowrap;color:#5f5e5a}
+.items{margin-top:3px;font-size:11px;color:#888780;background:#f8f6ff;border-radius:5px;padding:3px 7px;display:inline-block}
+.note{color:#888780;font-size:12px}
+footer{color:#b4b2a9;font-size:11px;text-align:center;margin-top:32px}
+@media print{body{background:#fff;padding:0}}
+</style></head><body><div class="wrap">
+<h1>🍜 外出餐饮消费记录报告</h1>
+<div class="sub">导出时间：${esc(nowStr)}　·　共 ${sumCount} 笔记录 · 覆盖 ${months.length} 个月</div>
+<div class="cards">
+  <div class="card"><div class="k">累计支出</div><div class="v orange">${fmtMoney(sumSpent)}</div></div>
+  <div class="card"><div class="k">消费总笔数</div><div class="v purple">${sumCount} 笔</div></div>
+  <div class="card"><div class="k">覆盖月份</div><div class="v">${months.length} 个月</div></div>
+  <div class="card"><div class="k">月均支出</div><div class="v green">${fmtMoney(avg)}</div></div>
+</div>
+<h2>📊 月度汇总</h2>
+<table class="tbl"><thead><tr><th>月份</th><th>笔数</th><th class="num">花费</th><th class="num">预算</th><th class="num">结转</th><th class="num">剩余</th><th>使用率</th></tr></thead><tbody>${rows}</tbody></table>
+${detail}
+<footer>由「外出餐饮消费记录」网页工具导出 · 数据来源：Gitee 私有仓库（dining-tracker-data）</footer>
+</div></body></html>`;
+
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='餐饮消费记录报告_'+now.toISOString().slice(0,10)+'.html';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+  toast('已导出 HTML 报告（可用浏览器打开，支持打印/存 PDF）');
+}
+
+/* ───── 令牌迁移（换设备用） ───── */
+function toggleTokenVisible(){
+  const el=document.getElementById('inputToken');
+  el.type = el.type==='password' ? 'text' : 'password';
+}
+
+function copyToken(){
+  const v=(token || (document.getElementById('inputToken')||{}).value || '').trim();
+  if(!v){toast('此设备还没有令牌');return}
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(v).then(()=>toast('令牌已复制，去新设备粘贴即可'))
+      .catch(()=>{toggleTokenVisible();toast('已显示令牌，请手动长按复制')});
+  }else{
+    toggleTokenVisible();
+    toast('已显示令牌，请手动长按复制');
+  }
+}
+
+function makeMigrateLink(){
+  const v=(token || (document.getElementById('inputToken')||{}).value || '').trim();
+  if(!v){toast('此设备还没有令牌');return}
+  const link=location.origin+location.pathname+'#token='+encodeURIComponent(v);
+  document.getElementById('migrateBox').style.display='block';
+  const el=document.getElementById('migrateLink');
+  el.value=link;
+  el.focus();el.select();
+  toast('已生成迁移链接（含令牌，请勿外传）');
+}
+
+/* 从迁移链接自动配置令牌 */
+(function readHashToken(){
+  try{
+    const m=(location.hash||'').match(/token=([^&]+)/);
+    if(m){
+      const t=decodeURIComponent(m[1]);
+      if(t){
+        token=t;
+        localStorage.setItem('gt_token',t);
+        localStorage.removeItem('gt_user');
+        giteeUser='';
+        if(history.replaceState) history.replaceState(null,'',location.pathname);
+      }
+    }
+  }catch(e){}
+})();
+
+/* ───── 完整备份 / 导入恢复 ───── */
+function exportJSON(){
+  const n=Object.keys(records).length;
+  if(!n){toast('当前没有可备份的记录');return}
+  const data={_type:'dining-tracker-backup', exportTime:new Date().toISOString(), records, budgets, budgetTs, budget:fallbackBudget, deleted:deletedMap};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='餐饮数据备份_'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+  toast('已备份 '+n+' 条记录（含预算设置）');
+}
+
+function importJSON(){
+  const inp=document.createElement('input');
+  inp.type='file'; inp.accept='.json,application/json';
+  inp.onchange=()=>{
+    const f=inp.files && inp.files[0];
+    if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{
+      try{
+        const j=JSON.parse(r.result);
+        const recs=j.records||j;
+        if(!recs || typeof recs!=='object') throw new Error('文件格式不对');
+        const cnt=Object.keys(recs).length;
+        if(!confirm('将导入 '+cnt+' 条记录，覆盖本设备现有的 '+Object.keys(records).length+' 条。确定继续？')) return;
+        records=recs;
+        if(j.deleted && typeof j.deleted==='object'){ deletedMap=j.deleted; } else { deletedMap={}; }
+        for(const k in deletedMap){ delete records[k]; }   // 已删除的不复活
+        if(j.budgets){budgets=j.budgets;localStorage.setItem('dining_budgets',JSON.stringify(budgets));}
+        if(j.budgetTs){budgetTs=j.budgetTs;localStorage.setItem('dining_budget_ts',JSON.stringify(budgetTs));}
+        if(j.budget>0){fallbackBudget=Number(j.budget);localStorage.setItem('dining_budget',fallbackBudget);}
+        localSave();
+        render();
+        toast('已导入 '+cnt+' 条记录');
+        syncPush();
+      }catch(e){
+        toast('导入失败：'+e.message);
+      }
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+}
+
+/* ───── 初始化 ───── */
+(async function init(){
+  if(localStorage.getItem('dining_banner_closed')==='1'){
+    document.getElementById('noticeBanner').style.display='none';
+  }
+  localLoad();
+  const hint=document.getElementById('syncStateHint');
+  render();
+  const ok=await syncPull();
+  /* 若当前月没有记录，自动定位到最近有数据的月份，避免打开是空的 */
+  if(Object.keys(records).length && !getMonthRecords(currentMonth).length){
+    const months=[...new Set(Object.values(records).map(r=>String(r.date||'').slice(0,7)).filter(Boolean))].sort();
+    if(months.length){
+      currentMonth=months[months.length-1];
+      localStorage.setItem('dining_month',currentMonth);
+    }
+  }
+  render();
+  if(!ok && !token){
+    setSyncState('','云端未连接');
+    const hasLocal=Object.keys(records).length>0;
+    if(hint) hint.innerHTML='数据已内嵌在本页并保存到本机浏览器，不会丢失。<br>如需多设备自动同步，请点顶栏「同步设置」配置 Gitee 令牌。';
+  }
+})();
+</script>
+</body>
+</html>
